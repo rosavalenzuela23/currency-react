@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "./App.css";
 import type { Currency, Rate } from "./types";
-import { convert, dinero, toDecimal } from "dinero.js";
+import { convert, dinero, toDecimal, type Dinero } from "dinero.js";
 
 function App() {
   const allCurrencies = useRef<Currency[]>([]);
@@ -13,6 +13,7 @@ function App() {
   const [primaryCoin, setPrimaryCoin] = useState<string>("");
   const [secondaryCoin, setSecondaryCoin] = useState<string>("");
 
+  // Loads initial data
   useEffect(() => {
     fetch("https://api.frankfurter.dev/v2/currencies").then((response) =>
       response.json().then((data) => {
@@ -32,10 +33,15 @@ function App() {
     }
   }
 
-  function calculateRate(e: React.ChangeEvent<HTMLInputElement>) {
+  function calculateRate(e: React.ChangeEvent<HTMLInputElement>, from: "primary" | "secondary") {
     const value = e.target.value;
     const rate = parseFloat(rates.find((rate) => rate.quote === secondaryCurrency)?.rate);
-    setPrimaryCoin(value);
+
+    if (from === "primary") {
+      setPrimaryCoin(value);
+    } else if (from === "secondary") {
+      setSecondaryCoin(value);
+    }
 
     if (!rate || !value) return;
 
@@ -48,24 +54,41 @@ function App() {
       },
     });
 
-    setSecondaryCoin(
-      toDecimal(
-        convert(
-          amount,
-          {
-            base: 10,
-            code: secondaryCurrency,
-            exponent: 2,
+    let resultAmount: Dinero<any>;
+
+    if (from === "primary") {
+      resultAmount = convert(
+        amount,
+        {
+          base: 10,
+          code: secondaryCurrency,
+          exponent: 2,
+        },
+        {
+          [secondaryCurrency]: {
+            amount: rate * 10000,
+            scale: 2,
           },
-          {
-            [secondaryCurrency]: {
-              amount: rate * 10000,
-              scale: 2,
-            },
+        },
+      );
+      setSecondaryCoin(toDecimal(resultAmount));
+    } else if (from === "secondary") {
+      resultAmount = convert(
+        amount,
+        {
+          base: 10,
+          code: primaryCurrency,
+          exponent: 2,
+        },
+        {
+          [primaryCurrency]: {
+            amount: rate * 10000,
+            scale: 2,
           },
-        ),
-      ),
-    );
+        },
+      );
+      setPrimaryCoin(toDecimal(resultAmount));
+    }
   }
 
   return (
@@ -89,7 +112,7 @@ function App() {
             type="text"
             className="input join-item"
             value={primaryCoin}
-            onChange={calculateRate}
+            onChange={(e) => calculateRate(e, "primary")}
           />
         </div>
       </fieldset>
@@ -118,7 +141,7 @@ function App() {
             type="text"
             className="input join-item"
             value={secondaryCoin}
-            onChange={(e) => setSecondaryCoin(e.target.value)}
+            onChange={(e) => calculateRate(e, "secondary")}
           />
         </div>
       </fieldset>
