@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import "./App.css";
 import type { Currency, Rate } from "./types";
-import { convert, dinero, toDecimal, type Dinero } from "dinero.js";
+import currency from "currency.js";
 
 function App() {
+  // ECB = European Central Bank
+  const defaultProvider = "ECB";
   const allCurrencies = useRef<Currency[]>([]);
   const [primaryCurrencies, setPrimaryCurrencies] = useState<Currency[]>([]);
   const [_, setSecondaryCurrencies] = useState<Currency[]>([]);
@@ -15,16 +17,19 @@ function App() {
 
   // Loads initial data
   useEffect(() => {
-    fetch("https://api.frankfurter.dev/v2/currencies").then((response) =>
-      response.json().then((data) => {
-        allCurrencies.current = data;
-        setPrimaryCurrencies(allCurrencies.current);
-      }),
+    fetch(`https://api.frankfurter.dev/v2/currencies?providers=${defaultProvider}`).then(
+      (response) =>
+        response.json().then((data) => {
+          allCurrencies.current = data;
+          setPrimaryCurrencies(allCurrencies.current);
+        }),
     );
   }, []);
 
   async function getCurrencyRates(currency: string, from: "primary" | "secondary") {
-    const response = await fetch(`https://api.frankfurter.dev/v2/rates/${currency}`);
+    const response = await fetch(
+      `https://api.frankfurter.dev/v2/rates/${currency}?providers=${defaultProvider}`,
+    );
     const data = await response.json();
 
     setRates(data);
@@ -33,61 +38,37 @@ function App() {
     }
   }
 
+  function convertFromPrimaryCurrency(amount: string) {
+    setPrimaryCoin(amount);
+  }
+  function convertFromSecondaryCurrency(amount: string) {
+    setSecondaryCoin(amount);
+  }
+
   function calculateRate(e: React.ChangeEvent<HTMLInputElement>, from: "primary" | "secondary") {
     const value = e.target.value;
     const rate = parseFloat(rates.find((rate) => rate.quote === secondaryCurrency)?.rate);
 
     if (from === "primary") {
-      setPrimaryCoin(value);
+      convertFromPrimaryCurrency(value);
     } else if (from === "secondary") {
-      setSecondaryCoin(value);
+      convertFromSecondaryCurrency(value);
     }
 
     if (!rate || !value) return;
 
-    const amount = dinero({
-      amount: parseFloat(value),
-      currency: {
-        code: primaryCurrency,
-        base: 10,
-        exponent: 2,
-      },
+    const amount = currency(parseFloat(value), {
+      precision: 2
     });
 
-    let resultAmount: Dinero<any>;
+    let resultAmount: currency;
 
     if (from === "primary") {
-      resultAmount = convert(
-        amount,
-        {
-          base: 10,
-          code: secondaryCurrency,
-          exponent: 2,
-        },
-        {
-          [secondaryCurrency]: {
-            amount: rate * 10000,
-            scale: 2,
-          },
-        },
-      );
-      setSecondaryCoin(toDecimal(resultAmount));
+      resultAmount = amount.multiply(rate);
+      setSecondaryCoin(resultAmount.toString());
     } else if (from === "secondary") {
-      resultAmount = convert(
-        amount,
-        {
-          base: 10,
-          code: primaryCurrency,
-          exponent: 2,
-        },
-        {
-          [primaryCurrency]: {
-            amount: rate * 10000,
-            scale: 2,
-          },
-        },
-      );
-      setPrimaryCoin(toDecimal(resultAmount));
+      resultAmount = amount.divide(rate);
+      setPrimaryCoin(resultAmount.toString());
     }
   }
 
