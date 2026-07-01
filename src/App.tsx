@@ -6,41 +6,31 @@ import currency from "currency.js";
 function App() {
   // ECB = European Central Bank
   const defaultProvider = "ECB";
+  const rates = useRef<Rate[]>([]);
   const allCurrencies = useRef<Currency[]>([]);
   const [primaryCurrencies, setPrimaryCurrencies] = useState<Currency[]>([]);
   const [_, setSecondaryCurrencies] = useState<Currency[]>([]);
-  const [rates, setRates] = useState<Rate[]>([]);
   const [primaryCurrency, setPrimaryCurrency] = useState<string>("");
   const [secondaryCurrency, setSecondaryCurrency] = useState<string>("");
   const [primaryCoin, setPrimaryCoin] = useState<string>("");
   const [secondaryCoin, setSecondaryCoin] = useState<string>("");
 
-  // Loads initial data
-  useEffect(() => {
-    fetch(`https://api.frankfurter.dev/v2/currencies?providers=${defaultProvider}`).then(
-      (response) =>
-        response.json().then((data) => {
-          allCurrencies.current = data;
-          setPrimaryCurrencies(allCurrencies.current);
-        }),
-    );
-  }, []);
-
   async function getCurrencyRates(currency: string, from: "primary" | "secondary") {
     const response = await fetch(
-      `https://api.frankfurter.dev/v2/rates/${currency}?providers=${defaultProvider}`,
+      `https://api.frankfurter.dev/v2/rates?base=${currency}&providers=${defaultProvider}`,
     );
     const data = await response.json();
 
-    setRates(data);
+    rates.current = data;
     if (from === "primary") {
       setSecondaryCurrencies(allCurrencies.current.filter((rate) => rate.iso_code !== currency));
     }
+
+    if (primaryCoin && secondaryCoin) recalculateRate(from);
   }
 
-  function calculateRate(e: React.ChangeEvent<HTMLInputElement>, from: "primary" | "secondary") {
-    const value = e.target.value;
-    const rate = parseFloat(rates.find((rate) => rate.quote === secondaryCurrency)?.rate);
+  function calculateRate(value: string | undefined, from: "primary" | "secondary") {
+    const rate = parseFloat(rates.current.find((rate) => rate.quote === secondaryCurrency)?.rate);
 
     if (from === "primary") {
       setPrimaryCoin(value);
@@ -65,6 +55,27 @@ function App() {
     }
   }
 
+  function recalculateRate(from: "primary" | "secondary") {
+    if (from === "primary") {
+      calculateRate(primaryCoin, "primary");
+    } else {
+      calculateRate(secondaryCoin, "secondary");
+    }
+  }
+
+  // Loads initial data
+  useEffect(() => {
+    fetch(`https://api.frankfurter.dev/v2/currencies?providers=${defaultProvider}`).then(
+      (response) =>
+        response.json().then(async (data) => {
+          allCurrencies.current = data;
+          setPrimaryCurrencies(allCurrencies.current);
+          setPrimaryCurrency("USD");
+          await getCurrencyRates("USD", "primary");
+        }),
+    );
+  }, []);
+
   return (
     <main className="px-4">
       <fieldset className="fieldset">
@@ -73,8 +84,10 @@ function App() {
           <select
             className="select"
             value={primaryCurrency}
-            onChange={(e) => setPrimaryCurrency(e.target.value)}
-            onInput={() => getCurrencyRates(primaryCurrency, "primary")}
+            onInput={(e) => {
+              getCurrencyRates(e.target.value, "primary");
+              setPrimaryCurrency(e.target.value);
+            }}
           >
             {primaryCurrencies.map((value, key) => (
               <option key={key} value={value.iso_code}>
@@ -86,7 +99,7 @@ function App() {
             type="text"
             className="input join-item"
             value={primaryCoin}
-            onChange={(e) => calculateRate(e, "primary")}
+            onChange={(e) => calculateRate(e.target.value, "primary")}
           />
         </div>
       </fieldset>
@@ -104,6 +117,11 @@ function App() {
             </option>
             {primaryCurrency &&
               primaryCurrencies.map((value, key) => {
+                // CAN'T be the same currency
+                if (primaryCurrency === value.iso_code) return;
+                // CAN'T be if primary currency doesn't have a rate for it
+                if (!rates.current.find((rate) => rate.quote === value.iso_code)) return;
+
                 return (
                   <option key={key} value={value.iso_code}>
                     {value.iso_code} ~ {value.name}
@@ -115,7 +133,7 @@ function App() {
             type="text"
             className="input join-item"
             value={secondaryCoin}
-            onChange={(e) => calculateRate(e, "secondary")}
+            onChange={(e) => calculateRate(e.target.value, "secondary")}
           />
         </div>
       </fieldset>
