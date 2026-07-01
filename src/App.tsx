@@ -30,7 +30,9 @@ function App() {
   }
 
   function calculateRate(value: string | undefined, from: "primary" | "secondary") {
-    const rate = parseFloat(rates.current.find((rate) => rate.quote === secondaryCurrency.current)?.rate);
+    const rate = parseFloat(
+      rates.current.find((rate) => rate.quote === secondaryCurrency.current)?.rate,
+    );
 
     if (from === "primary") {
       setPrimaryCoin(value);
@@ -82,9 +84,10 @@ function App() {
         <legend className="fieldset-legend">Primary coin</legend>
         <div className="join">
           <select
+            name="primary-currency"
             className="select"
             value={primaryCurrency}
-            onInput={(e) => {
+            onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
               getCurrencyRates(e.target.value, "primary");
               setPrimaryCurrency(e.target.value);
             }}
@@ -96,6 +99,7 @@ function App() {
             ))}
           </select>
           <input
+            name="primary-amount"
             type="text"
             className="input join-item"
             value={primaryCoin}
@@ -108,6 +112,7 @@ function App() {
         <legend className="fieldset-legend">Secondary coin</legend>
         <div className="join">
           <select
+            name="secondary-currency"
             className="select"
             value={secondaryCurrency.current}
             onChange={(e) => {
@@ -133,6 +138,7 @@ function App() {
               })}
           </select>
           <input
+            name="secondary-amount"
             type="text"
             className="input join-item"
             value={secondaryCoin}
