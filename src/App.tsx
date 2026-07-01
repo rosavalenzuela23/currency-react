@@ -31,13 +31,13 @@ function App() {
 
   function calculateRate(value: string | undefined, from: "primary" | "secondary") {
     const rate = parseFloat(
-      rates.current.find((rate) => rate.quote === secondaryCurrency.current)?.rate,
+      rates.current.find((rate) => rate.quote === secondaryCurrency.current)?.rate || "0",
     );
 
     if (from === "primary") {
-      setPrimaryCoin(value);
+      setPrimaryCoin(value!);
     } else if (from === "secondary") {
-      setSecondaryCoin(value);
+      setSecondaryCoin(value!);
     }
 
     if (!rate || !value) return;
@@ -79,7 +79,7 @@ function App() {
   }, []);
 
   return (
-    <main className="px-4">
+    <main className="px-4 w-[400px] h-[180px]">
       <fieldset className="fieldset">
         <legend className="fieldset-legend">Primary coin</legend>
         <div className="join">
