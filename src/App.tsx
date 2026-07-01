@@ -38,27 +38,20 @@ function App() {
     }
   }
 
-  function convertFromPrimaryCurrency(amount: string) {
-    setPrimaryCoin(amount);
-  }
-  function convertFromSecondaryCurrency(amount: string) {
-    setSecondaryCoin(amount);
-  }
-
   function calculateRate(e: React.ChangeEvent<HTMLInputElement>, from: "primary" | "secondary") {
     const value = e.target.value;
     const rate = parseFloat(rates.find((rate) => rate.quote === secondaryCurrency)?.rate);
 
     if (from === "primary") {
-      convertFromPrimaryCurrency(value);
+      setPrimaryCoin(value);
     } else if (from === "secondary") {
-      convertFromSecondaryCurrency(value);
+      setSecondaryCoin(value);
     }
 
     if (!rate || !value) return;
 
     const amount = currency(parseFloat(value), {
-      precision: 2
+      precision: 2,
     });
 
     let resultAmount: currency;
