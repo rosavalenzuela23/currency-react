@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "./App.css";
 import type { Currency, Rate } from "./types";
-import { convert, dinero, multiply, toDecimal } from "dinero.js";
+import { convert, dinero, toDecimal } from "dinero.js";
 
 function App() {
   const allCurrencies = useRef<Currency[]>([]);
