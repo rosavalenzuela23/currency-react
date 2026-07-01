@@ -11,7 +11,7 @@ function App() {
   const [primaryCurrencies, setPrimaryCurrencies] = useState<Currency[]>([]);
   const [_, setSecondaryCurrencies] = useState<Currency[]>([]);
   const [primaryCurrency, setPrimaryCurrency] = useState<string>("");
-  const [secondaryCurrency, setSecondaryCurrency] = useState<string>("");
+  const secondaryCurrency = useRef<string>("");
   const [primaryCoin, setPrimaryCoin] = useState<string>("");
   const [secondaryCoin, setSecondaryCoin] = useState<string>("");
 
@@ -30,7 +30,7 @@ function App() {
   }
 
   function calculateRate(value: string | undefined, from: "primary" | "secondary") {
-    const rate = parseFloat(rates.current.find((rate) => rate.quote === secondaryCurrency)?.rate);
+    const rate = parseFloat(rates.current.find((rate) => rate.quote === secondaryCurrency.current)?.rate);
 
     if (from === "primary") {
       setPrimaryCoin(value);
@@ -109,11 +109,14 @@ function App() {
         <div className="join">
           <select
             className="select"
-            value={secondaryCurrency}
-            onChange={(e) => setSecondaryCurrency(e.target.value)}
+            value={secondaryCurrency.current}
+            onChange={(e) => {
+              secondaryCurrency.current = e.target.value;
+              calculateRate(primaryCoin, "primary");
+            }}
           >
             <option value="" disabled>
-              Select a currency
+              Select a main currency
             </option>
             {primaryCurrency &&
               primaryCurrencies.map((value, key) => {
